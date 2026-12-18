@@ -91,18 +91,39 @@
       text-rendering: optimizeLegibility;
     }
 
-    /* Ambient keynote backdrop */
+    /* Ambient keynote canvas backdrop (pans like an infinite Prezi canvas) */
     .ambient {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
       background-image:
-        radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.11), transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.10), transparent 38%),
-        radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.06), transparent 42%),
-        radial-gradient(var(--grid-dot) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+        radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.13), transparent 44%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.11), transparent 40%),
+        radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.07), transparent 44%),
+        radial-gradient(var(--grid-dot) 1.15px, transparent 1.15px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px;
+      background-position: 0 0, 0 0, 0 0, var(--canvas-x, 0px) var(--canvas-y, 0px);
+      transition: background-position 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Crisp 2px Linear Progress Bar along HUD bottom edge */
+    .prezi-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      pointer-events: none;
+      z-index: 30;
+    }
+    .prezi-progress-fill {
+      height: 100%;
+      width: 8.33%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+      box-shadow: 0 0 10px var(--accent-glow);
+      transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Top Presenter HUD */
@@ -269,32 +290,102 @@
       transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Slides + Directional Transitions */
+    /* Slides + Prezi Spatial Zoom & Pan Camera Transitions */
+    .stage-scaler {
+      perspective: 1400px;
+      transform-style: preserve-3d;
+    }
     .slide {
       display: none;
       width: 100%;
+      will-change: transform, opacity, filter;
+      --pan-x: 42px;
+      --pan-y: 28px;
     }
     .slide.active {
       display: block;
     }
+    /* Exit camera beats */
+    .slide.prezi-exit-forward {
+      animation: preziExitForward 0.24s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+      pointer-events: none;
+    }
+    .slide.prezi-exit-back {
+      animation: preziExitBack 0.24s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+      pointer-events: none;
+    }
+    /* Enter camera beats */
+    .slide.prezi-enter-forward {
+      animation: preziEnterForward 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .slide.prezi-enter-back {
+      animation: preziEnterBack 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    /* Quick horizontal button / arrow fallback */
     .slide.enter-next {
-      animation: slideFromRight 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: preziEnterForward 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .slide.enter-prev {
-      animation: slideFromLeft 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: preziEnterBack 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    @keyframes slideFromRight {
-      from { opacity: 0; transform: translateX(46px) scale(0.992); }
-      to { opacity: 1; transform: translateX(0) scale(1); }
+    @keyframes preziExitForward {
+      from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0px);
+      }
+      to {
+        opacity: 0;
+        transform: translate3d(calc(var(--pan-x) * -0.9), -26px, 0) scale(0.64);
+        filter: blur(4px);
+      }
     }
-    @keyframes slideFromLeft {
-      from { opacity: 0; transform: translateX(-46px) scale(0.992); }
-      to { opacity: 1; transform: translateX(0) scale(1); }
+    @keyframes preziExitBack {
+      from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0px);
+      }
+      to {
+        opacity: 0;
+        transform: translate3d(calc(var(--pan-x) * 0.9), 26px, 0) scale(1.32);
+        filter: blur(4px);
+      }
+    }
+    @keyframes preziEnterForward {
+      from {
+        opacity: 0;
+        transform: translate3d(var(--pan-x), var(--pan-y), 0) scale(0.56);
+        filter: blur(5px);
+      }
+      65% {
+        filter: blur(0px);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0px);
+      }
+    }
+    @keyframes preziEnterBack {
+      from {
+        opacity: 0;
+        transform: translate3d(calc(var(--pan-x) * -1), calc(var(--pan-y) * -1), 0) scale(1.36);
+        filter: blur(5px);
+      }
+      65% {
+        filter: blur(0px);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0px);
+      }
     }
     @keyframes cardRise {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .slide.active .anim {
@@ -1330,6 +1421,7 @@
         display: block !important;
         opacity: 1 !important;
         transform: none !important;
+        filter: none !important;
         animation: none !important;
         page-break-after: always;
         break-after: page;
@@ -1442,6 +1534,9 @@
       <button type="button" class="btn btn-ghost" onclick="toggleOverview()" title="Slide Grid (G)">Grid</button>
       <button type="button" class="btn btn-ghost" onclick="toggleFullscreen()" title="Fullscreen (F)">⛶</button>
       <button type="button" class="btn btn-pdf" onclick="exportPDF()" title="Export deck as multi-page PDF">⬇ PDF</button>
+    </div>
+    <div class="prezi-progress-track">
+      <div class="prezi-progress-fill" id="preziProgressFill"></div>
     </div>
   </header>
 
@@ -2374,7 +2469,7 @@
   <!-- FOOTER CONTROLS -->
   <footer>
     <div class="footer-hint">
-      <strong>← →</strong> Slide • <strong>+ / −</strong> Zoom • <strong>G</strong> Grid • <strong>F</strong> Fullscreen
+      <strong>← → / Scroll</strong> Slide • <strong>+ / −</strong> Zoom • <strong>G</strong> Grid • <strong>F</strong> Fullscreen
     </div>
     <div class="dots" id="dots"></div>
     <div style="display:flex; gap:8px;">
@@ -2458,27 +2553,109 @@
       dotsWrap.appendChild(d);
     });
 
-    function showSlide(targetIdx, direction) {
+    // Prezi Spatial Canvas Coordinates (infinite camera pan vectors per slide)
+    const cameraStops = [
+      { cx: 0,    cy: 0,    px: 46,  py: 26 },
+      { cx: -110, cy: -55,  px: -48, py: 30 },
+      { cx: -210, cy: 25,   px: 52,  py: -26 },
+      { cx: -90,  cy: -130, px: -44, py: -30 },
+      { cx: 70,   cy: -195, px: 50,  py: 28 },
+      { cx: 195,  cy: -110, px: -52, py: 26 },
+      { cx: 260,  cy: 35,   px: 48,  py: -28 },
+      { cx: 135,  cy: 120,  px: -46, py: 30 },
+      { cx: -35,  cy: 185,  px: 52,  py: 24 },
+      { cx: -185, cy: 135,  px: -48, py: -26 },
+      { cx: -60,  cy: 45,   px: 46,  py: 30 },
+      { cx: 0,    cy: 0,    px: -44, py: -24 }
+    ];
+    let transitionTimer = null;
+    let isTransitioning = false;
+
+    function updateProgressBar() {
+      const pct = ((current + 1) / slides.length) * 100;
+      const bar = document.getElementById('preziProgressFill');
+      if (bar) bar.style.width = pct.toFixed(2) + '%';
+    }
+
+    function applyCameraPan(idx) {
+      const stop = cameraStops[idx % cameraStops.length];
+      document.documentElement.style.setProperty('--canvas-x', stop.cx + 'px');
+      document.documentElement.style.setProperty('--canvas-y', stop.cy + 'px');
+      return stop;
+    }
+
+    function showSlide(targetIdx, direction, skipExit) {
       const nextIdx = (targetIdx + slides.length) % slides.length;
-      const dir = direction || (nextIdx >= current ? 'next' : 'prev');
+      if (nextIdx === current && slides[current].classList.contains('active') && !skipExit) {
+        updateProgressBar();
+        return;
+      }
 
-      slides.forEach((s) => {
-        s.classList.remove('active', 'enter-next', 'enter-prev');
-      });
+      const dir = direction || (nextIdx >= current ? 'forward' : 'back');
+      const isForward = dir === 'forward' || dir === 'next' || dir === 'scroll-down';
+      const oldSlide = slides[current];
+      const nextSlide = slides[nextIdx];
+      const stop = applyCameraPan(nextIdx);
 
-      current = nextIdx;
-      const activeSlide = slides[current];
-      // Force reflow so directional animation replays smoothly
-      void activeSlide.offsetWidth;
-      activeSlide.classList.add('active', dir === 'prev' ? 'enter-prev' : 'enter-next');
+      // Clean up any queued swap
+      if (transitionTimer) {
+        clearTimeout(transitionTimer);
+        transitionTimer = null;
+      }
 
-      const num = String(current + 1).padStart(2, '0');
-      const total = String(slides.length).padStart(2, '0');
-      document.getElementById('sectionPillText').textContent = `${num} / ${total} • ${activeSlide.dataset.section}`;
+      const finishSwap = () => {
+        slides.forEach((s) => {
+          s.classList.remove(
+            'active',
+            'prezi-exit-forward',
+            'prezi-exit-back',
+            'prezi-enter-forward',
+            'prezi-enter-back',
+            'enter-next',
+            'enter-prev'
+          );
+        });
 
-      document.querySelectorAll('.dot').forEach((d, idx) => {
-        d.classList.toggle('active', idx === current);
-      });
+        current = nextIdx;
+        nextSlide.style.setProperty('--pan-x', stop.px + 'px');
+        nextSlide.style.setProperty('--pan-y', stop.py + 'px');
+
+        const mainEl = document.querySelector('main');
+        if (mainEl) mainEl.scrollTop = 0;
+
+        void nextSlide.offsetWidth;
+        nextSlide.classList.add('active', isForward ? 'prezi-enter-forward' : 'prezi-enter-back');
+
+        const num = String(current + 1).padStart(2, '0');
+        const total = String(slides.length).padStart(2, '0');
+        document.getElementById('sectionPillText').textContent = `${num} / ${total} • ${nextSlide.dataset.section}`;
+
+        document.querySelectorAll('.dot').forEach((d, idx) => {
+          d.classList.toggle('active', idx === current);
+        });
+        updateProgressBar();
+        setTimeout(() => { isTransitioning = false; }, 520);
+      };
+
+      // Initial render (instant) vs live Prezi zoom-out -> pan -> zoom-in
+      if (skipExit || !oldSlide || oldSlide === nextSlide || !oldSlide.classList.contains('active')) {
+        finishSwap();
+        return;
+      }
+
+      isTransitioning = true;
+      oldSlide.style.setProperty('--pan-x', stop.px + 'px');
+      oldSlide.style.setProperty('--pan-y', stop.py + 'px');
+      oldSlide.classList.remove('prezi-enter-forward', 'prezi-enter-back', 'enter-next', 'enter-prev');
+      void oldSlide.offsetWidth;
+      oldSlide.classList.add(isForward ? 'prezi-exit-forward' : 'prezi-exit-back');
+
+      // Update progress bar immediately for responsive camera feel
+      const pct = ((nextIdx + 1) / slides.length) * 100;
+      const bar = document.getElementById('preziProgressFill');
+      if (bar) bar.style.width = pct.toFixed(2) + '%';
+
+      transitionTimer = setTimeout(finishSwap, 220);
     }
 
     function changeSlide(delta) {
@@ -2621,6 +2798,14 @@
 
       if (e.key === 'ArrowRight') changeSlide(1);
       else if (e.key === 'ArrowLeft') changeSlide(-1);
+      else if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        scrollSlideBy(1);
+      }
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        scrollSlideBy(-1);
+      }
       else if (e.key === '+' || e.key === '=') { e.preventDefault(); adjustZoom(0.1); }
       else if (e.key === '-' || e.key === '_') { e.preventDefault(); adjustZoom(-0.1); }
       else if (e.key === '0') { e.preventDefault(); resetZoom(); }
@@ -2632,6 +2817,72 @@
         closeVideoOptions();
       }
     });
+
+    // Vertical Scroll & Touch Swipe Navigation with Smooth Scrolling Animation
+    let scrollLocked = false;
+    function anyModalOpen() {
+      const ov = document.getElementById('overviewModal');
+      const br = document.getElementById('videoBriefModal');
+      return (ov && ov.classList.contains('open')) || (br && br.classList.contains('open'));
+    }
+    function canScrollInside(el, deltaY) {
+      let node = el;
+      const mainEl = document.querySelector('main');
+      while (node && node !== document.body) {
+        if (['TEXTAREA', 'INPUT', 'SELECT', 'IFRAME'].includes(node.tagName)) return true;
+        if (node !== mainEl && node.scrollHeight > node.clientHeight + 4) {
+          const style = window.getComputedStyle(node);
+          if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
+            if (deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 2) return true;
+            if (deltaY < 0 && node.scrollTop > 2) return true;
+          }
+        }
+        node = node.parentElement;
+      }
+      if (mainEl && mainEl.scrollHeight > mainEl.clientHeight + 4) {
+        if (deltaY > 0 && mainEl.scrollTop + mainEl.clientHeight < mainEl.scrollHeight - 4) return true;
+        if (deltaY < 0 && mainEl.scrollTop > 4) return true;
+      }
+      return false;
+    }
+    function scrollSlideBy(delta) {
+      if (isTransitioning) return;
+      const target = current + delta;
+      if (target < 0 || target >= slides.length) return;
+      showSlide(target, delta > 0 ? 'forward' : 'back');
+    }
+
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey || anyModalOpen()) return;
+      if (Math.abs(e.deltaY) < 24) return;
+      if (canScrollInside(e.target, e.deltaY)) return;
+      if (scrollLocked || isTransitioning) {
+        e.preventDefault();
+        return;
+      }
+      const delta = e.deltaY > 0 ? 1 : -1;
+      const target = current + delta;
+      if (target < 0 || target >= slides.length) return;
+      e.preventDefault();
+      scrollLocked = true;
+      scrollSlideBy(delta);
+      setTimeout(() => { scrollLocked = false; }, 820);
+    }, { passive: false });
+
+    let touchStartY = null;
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    window.addEventListener('touchend', (e) => {
+      if (touchStartY === null || anyModalOpen() || scrollLocked || isTransitioning) return;
+      const diffY = touchStartY - e.changedTouches[0].clientY;
+      touchStartY = null;
+      if (Math.abs(diffY) < 55) return;
+      if (canScrollInside(e.target, diffY)) return;
+      scrollLocked = true;
+      scrollSlideBy(diffY > 0 ? 1 : -1);
+      setTimeout(() => { scrollLocked = false; }, 820);
+    }, { passive: true });
 
     // Slide 4: YouTube Player
     function loadYouTube() {
@@ -2727,7 +2978,7 @@
     }
 
     // Initialize Deck
-    showSlide(0);
+    showSlide(0, 'forward', true);
     syncVideoBrief();
     updatePreview();
   </script>
